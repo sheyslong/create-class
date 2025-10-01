@@ -95,7 +95,7 @@ nova-média-ponderada =
 
 ## 📂 Estrutura do Projeto
 
-```json
+```
 tax-cli
  ├─ bin/               # Ponto de entrada do CLI
  ├─ src/               # Funções principais de cálculo
