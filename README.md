@@ -1,31 +1,104 @@
-### Regras do Ganho de Capital
+# 💰 tax-cli
 
-- [ ] O percentual de imposto pago é de 20% sobre o lucro obtido na operação. Ou seja, o imposto vai ser
-pago quando há uma operação de venda cujo preço é superior ao preço médio ponderado de compra.
+Um **CLI simples em Node.js + TypeScript** para calcular **impostos sobre ganho de capital** em operações de compra e venda de ações.  
 
-[] Para determinar se a operação resultou em lucro ou prejuízo, você pode calcular o preço médio
-ponderado, então quando você compra ações você deve recalcular o preço médio ponderado
+---
 
-utilizando essa fórmula: nova-media-ponderada = ((quantidade-de-acoes-atual * media-ponderada-
-atual) + (quantidade-de-acoes-compradas * valor-de-compra)) / (quantidade-de-acoes-atual +
+## 📦 Funcionalidades
 
-quantidade-de-acoes-compradas) . Por exemplo, se você comprou 10 ações por R$ 20,00, vendeu 5,
-depois comprou outras 5 por R$ 10,00, a média ponderada é ((5 x 20.00) + (5 x 10.00)) / (5 + 5)
-= 15.00 .
-Você deve usar o prejuízo passado para deduzir múltiplos lucros futuros, até que todo prejuízo seja
-deduzido.
-Prejuízos acontecem quando você vende ações a um valor menor do que o preço médio ponderado de
-compra. Neste caso, nenhum imposto deve ser pago e você deve subtrair o prejuízo dos lucros
-seguintes, antes de calcular o imposto.
+- 📈 Cálculo do **preço médio ponderado de compra**  
+- 💵 Cálculo de **lucro ou prejuízo por operação**  
+- 💸 Determina o **imposto a pagar (20%)** sobre lucros tributáveis  
+- 🖥️ **Interface CLI** interativa usando `readline`  
+- ✅ **Testes** com Jest  
 
-- [X] Você não paga nenhum imposto e não deve deduzir o lucro obtido dos prejuízos acumulados se o valor
-total da operação (custo unitário da ação x quantidade) for menor ou igual a R$ 20000,00. Use o valor
-total da operação e não o lucro obtido para determinar se o imposto deve ou não ser pago. E não se
-esqueça de deduzir o prejuízo dos lucros seguintes.
+---
 
-- [X] Nenhum imposto é pago em operações de compra.
+## ⚙️ Tecnologias
 
-### Minhas Regras
+- [Node.js](https://nodejs.org/) 18+
+- [TypeScript](https://www.typescriptlang.org/)
+- [ts-node](https://typestrong.org/ts-node/)
+- [Jest](https://jestjs.io/) para testes
 
-- [X] Nenhum imposto é pago em operações de compra.
-- [X] Se o total da operação for menor ou igual a R$ 20000,00, não deve pagar imposto.
+---
+
+# Acesse a pasta do projeto
+cd tax-cli
+
+# Instale as dependências
+npm install
+
+## ▶️ Uso
+
+### 1. Executar o CLI
+
+```bash
+npm run start
+```
+
+## 🧮 Exemplo de entrada e saída
+
+### Entrada:
+
+```json
+[
+  { "operation": "buy", "unit-cost": 10.00, "quantity": 10000 },
+  { "operation": "sell", "unit-cost": 20.00, "quantity": 5000 },
+  { "operation": "sell", "unit-cost": 5.00, "quantity": 5000 }
+]
+```
+
+### Saída
+
+```json
+[
+  { "tax": 0.0 },
+  { "tax": 20000.0 },
+  { "tax": 0.0 }
+]
+```
+
+## 🧪 Testes
+
+Execute os testes usando o comando:
+
+```bash
+npm run test
+```
+
+## 📜 Checklist de Regras
+
+- [x] O imposto é de **20%** sobre o lucro obtido na operação de venda.  
+- [x] O imposto só é cobrado quando o **preço de venda** é superior ao **preço médio ponderado de compra**.  
+- [x] Cada operação é calculada de forma independente, respeitando a ordem cronológica das operações.  
+- [x] O cálculo do **preço médio ponderado** é atualizado após cada compra:  
+
+```
+nova-média-ponderada =
+((quantidade-atual * média-ponderada-atual) + (quantidade-comprada * valor-compra))
+/ (quantidade-atual + quantidade-comprada)
+
+```
+
+
+- [x] Operações com **preço de venda abaixo do preço médio** não geram imposto, pois representam **prejuízo**.  
+- [x] Há **isenção de imposto** em vendas que:  
+  - [x] Têm **valor total de venda igual ou inferior a R$ 20.000,00**, independentemente do lucro.  
+  - [x] Resultam em **prejuízo**, mesmo que o valor da venda seja superior a R$ 20.000,00.  
+
+- [x] O resultado de cada operação é exibido no formato:  
+
+```json
+[{"tax": 0.0}, {"tax": 1000.0}]
+```
+
+## 📂 Estrutura do Projeto
+
+```json
+tax-cli
+ ├─ bin/               # Ponto de entrada do CLI
+ ├─ src/               # Funções principais de cálculo
+ ├─ package.json
+ └─ README.md
+```

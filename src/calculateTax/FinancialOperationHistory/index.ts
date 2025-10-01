@@ -1,18 +1,20 @@
 import { FinancialOperation } from "../FinancialOperation";
 import { OperationTax, Operations } from "../../types/operationTypes";
-import { calculateProfitAndLoss } from "../../utils/calculateProfitAndLoss";
+import { calculateLoss } from "../../utils/calculateLoss";
+import { calculateProfit } from "../../utils/calculateProfit";
 
 const CAPITAL_GAIN_TAX_RATE = 0.20;
+const EXEMPTION_THRESHOLD = 20000;
 
 export class FinancialOperationHistory {
-  private operationsHistory: FinancialOperation[];
-  private currentWeightedAveragePrice = 0;
-  private accumulatedLossBalance = 0;
-  private currentTotalQuantity = 0;
+  protected operationsHistory: FinancialOperation[] = [];
+  protected currentWeightedAveragePrice = 0;
+  protected accumulatedLossBalance = 0;
+  protected currentTotalQuantity = 0;
 
   constructor(operations: Operations = []) {
-    this.operationsHistory = operations.map(op => new FinancialOperation(op));
     if (operations.length > 0) {
+      this.operationsHistory = operations.map(op => new FinancialOperation(op));
       this.processOperations();
     }
   }
@@ -23,6 +25,16 @@ export class FinancialOperationHistory {
 
   private setWeightedAveragePrice(price: number) {
     this.currentWeightedAveragePrice = Number(price.toFixed(2));
+  }
+
+  private processOperations() {
+    for (const operation of this.operationsHistory) {
+      if (operation.isBuy()) {
+        this.handleBuyOperation(operation);
+      } else {
+        this.handleSellOperation(operation);
+      }
+    }
   }
 
   protected increaseTotalQuantity(quantity: number) {
@@ -40,16 +52,6 @@ export class FinancialOperationHistory {
   protected decreaseAccumulatedLoss(amount: number) {
     this.accumulatedLossBalance -= amount;
   }
-
-  protected processOperations() {
-    for (const operation of this.operationsHistory) {
-      if (operation.isBuy()) {
-        this.handleBuyOperation(operation);
-      } else {
-        this.handleSellOperation(operation);
-      }
-    }
-  }
   
   protected handleBuyOperation(operation: FinancialOperation) {
     this.updateWeightedAveragePrice(operation);
@@ -62,7 +64,6 @@ export class FinancialOperationHistory {
     this.decreaseTotalQuantity(operation.getQuantity());
     operation.setTax(taxAmount);
   }
-  
 
   protected updateWeightedAveragePrice(operation: FinancialOperation) {
     const totalCost =
@@ -72,12 +73,15 @@ export class FinancialOperationHistory {
     const updatedTotalQuantity =
       this.currentTotalQuantity + operation.getQuantity();
 
-    this.setWeightedAveragePrice(totalCost / updatedTotalQuantity);
+    const newWeightedAveragePrice = totalCost / updatedTotalQuantity;
+
+    if (!Number.isNaN(newWeightedAveragePrice)) 
+      this.setWeightedAveragePrice(newWeightedAveragePrice);
   }
 
   protected isSaleTaxExempt(operation: FinancialOperation, lossAmount: number): boolean {
     const totalSaleValue = operation.getTotalOperationValue();
-    const isBelowExemptionThreshold = totalSaleValue <= 20000;
+    const isBelowExemptionThreshold = totalSaleValue <= EXEMPTION_THRESHOLD;
     const hasLoss = lossAmount > 0;
 
     return isBelowExemptionThreshold || hasLoss;
@@ -89,24 +93,30 @@ export class FinancialOperationHistory {
   }
 
   protected calculateTaxForSell(operation: FinancialOperation): number {
-    const { profit, loss  } = calculateProfitAndLoss({
+    const lossAmount = calculateLoss({
       weightedAveragePrice: this.currentWeightedAveragePrice,
       unitCost: operation.getUnitCost(),
       quantity: operation.getQuantity()
     });
 
-    if (this.isSaleTaxExempt(operation, loss)) {
-      this.increaseAccumulatedLoss(loss);
+    if (this.isSaleTaxExempt(operation, lossAmount)) {
+      this.increaseAccumulatedLoss(lossAmount);
       return 0;
     }
 
+    const profitAmount = calculateProfit({
+      weightedAveragePrice: this.currentWeightedAveragePrice,
+      unitCost: operation.getUnitCost(),
+      quantity: operation.getQuantity()
+    });
+
     if (this.accumulatedLossBalance > 0) {
-      const deductibleLoss = Math.min(profit, this.accumulatedLossBalance);
+      const deductibleLoss = Math.min(profitAmount, this.accumulatedLossBalance);
       this.decreaseAccumulatedLoss(deductibleLoss);
-      return this.computeProfitTax(profit - deductibleLoss);
+      return this.computeProfitTax(profitAmount - deductibleLoss);
     }
 
-    return this.computeProfitTax(profit);
+    return this.computeProfitTax(profitAmount);
   }
 
   getOperationsTax(): OperationTax[] {
